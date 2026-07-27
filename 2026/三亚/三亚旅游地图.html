@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌴 三亚旅游地图 · 2026端午行程版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --sea: #0EA5E9;
+    --sea-deep: #0369A1;
+    --sand: #FEF3C7;
+    --green: #16A34A;
+    --coral: #F43F5E;
+    --gold: #F59E0B;
+    --purple: #8B5CF6;
+    --gray: #6B7280;
+  }
+
+  body {
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(160deg, #0c1a3a 0%, #1e3a5f 40%, #0d4a6b 100%);
+    min-height: 100vh;
+    color: #1a1a2e;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 50%, #38BDF8 100%);
+    padding: 32px 40px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 40px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40'%3E%3Cpath d='M0,20 C200,40 400,0 600,20 C800,40 1000,0 1200,20 L1200,40 L0,40 Z' fill='%23f0f9ff'/%3E%3C/svg%3E") no-repeat center bottom / cover;
+  }
+  .header h1 { font-size: 2.4rem; color: white; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .header p { color: rgba(255,255,255,0.9); margin-top: 8px; font-size: 1rem; }
+  .header .trip-badge {
+    display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+    color: white; padding: 4px 16px; border-radius: 20px; font-size: 0.85rem; margin-top: 10px;
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main { max-width: 1400px; margin: 0 auto; padding: 32px 20px 60px; }
+
+  /* ===== SECTION TITLE ===== */
+  .section-title {
+    font-size: 1.3rem; font-weight: 700; color: white;
+    display: flex; align-items: center; gap: 10px;
+    margin: 36px 0 16px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(to right, rgba(255,255,255,0.3), transparent);
+  }
+
+  /* ===== GAODE MAP ===== */
+  .map-container {
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.15);
+    background: #dff8ff;
+  }
+  #sanya-map {
+    width: 100%;
+    height: 480px;
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+  }
+  #sanya-map:active { cursor: grabbing; }
+  .map-tile {
+    position: absolute;
+    width: 256px; height: 256px;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .sanya-marker-btn {
+    position: absolute;
+    z-index: 20;
+    width: 44px; height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: translate(-22px, -44px);
+    cursor: pointer;
+  }
+  .sanya-marker-pin {
+    display: grid;
+    place-items: center;
+    width: 38px; height: 38px;
+    border-radius: 50% 50% 50% 8px;
+    transform: rotate(-45deg);
+    border: 3px solid #fff;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    color: #fff;
+    font-size: 17px;
+    pointer-events: none;
+  }
+  .sanya-marker-pin span { transform: rotate(45deg); display: block; }
+  .sanya-map-popup {
+    position: absolute;
+    z-index: 40;
+    width: min(300px, calc(100% - 28px));
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.97);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.22);
+    transform: translate(-50%, calc(-100% - 50px));
+    border: 1px solid rgba(0,0,0,0.1);
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  .sanya-map-popup::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: -9px;
+    width: 18px; height: 18px;
+    background: rgba(255,255,255,0.97);
+    border-right: 1px solid rgba(0,0,0,0.1);
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .sanya-popup-close {
+    position: absolute; top: 8px; right: 8px;
+    width: 26px; height: 26px; padding: 0;
+    border-radius: 50%;
+    color: #888;
+    background: #f1f5f9;
+    border: none;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  .sanya-popup-title { font-weight: 800; font-size: 1rem; color: #1a1a2e; margin-bottom: 4px; }
+  .sanya-popup-sub { font-size: 0.78rem; color: #888; margin-bottom: 6px; }
+  .sanya-popup-desc { font-size: 0.8rem; color: #444; line-height: 1.55; }
+  .sanya-popup-tag {
+    display: inline-block; font-size: 0.7rem; padding: 2px 8px;
+    border-radius: 8px; margin-top: 6px; font-weight: 600;
+  }
+  .map-controls-sanya {
+    position: absolute; z-index: 35;
+    top: 14px; right: 14px;
+    display: grid; gap: 6px;
+  }
+  .map-controls-sanya button {
+    width: 36px; height: 36px; padding: 0;
+    border-radius: 10px;
+    color: #0369A1;
+    background: rgba(255,255,255,0.95);
+    border: 1px solid rgba(0,0,0,0.12);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    font-size: 18px; font-weight: 700;
+    cursor: pointer;
+  }
+  .map-provider-sanya {
+    position: absolute; z-index: 30;
+    right: 12px; bottom: 10px;
+    color: rgba(0,0,0,0.45);
+    background: rgba(255,255,255,0.8);
+    border-radius: 20px;
+    padding: 4px 8px; font-size: 11px; font-weight: 700;
+  }
+  /* 地图图例 */
+  .map-legend {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    padding: 14px 20px; justify-content: center;
+    background: rgba(255,255,255,0.06);
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.15); padding: 5px 12px; border-radius: 20px;
+    color: white; font-size: 0.8rem;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* ===== ITINERARY TIMELINE ===== */
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .timeline-day {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+  .timeline-day::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    border-radius: 16px 16px 0 0;
+  }
+  .timeline-day.workday::before { background: #22C55E; }
+  .timeline-day.holiday::before { background: #F43F5E; }
+  .timeline-day.transit::before { background: #94A3B8; }
+  .day-num { font-size: 1.6rem; font-weight: 800; color: white; }
+  .day-date { font-size: 0.75rem; color: rgba(255,255,255,0.6); margin: 2px 0; }
+  .day-status { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; display: inline-block; margin: 4px 0; }
+  .day-status.workday { background: rgba(34,197,94,0.2); color: #86EFAC; }
+  .day-status.holiday { background: rgba(244,63,94,0.2); color: #FDA4AF; }
+  .day-status.transit { background: rgba(148,163,184,0.2); color: #CBD5E1; }
+  .day-theme { color: white; font-size: 0.82rem; font-weight: 600; margin-top: 6px; }
+  .day-spots { color: rgba(255,255,255,0.65); font-size: 0.72rem; margin-top: 4px; line-height: 1.5; }
+
+  /* ===== ZONE CARDS ===== */
+  .zones-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  .zone-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .zone-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(0,0,0,0.35); }
+
+  .zone-header {
+    padding: 20px 22px 14px;
+    position: relative;
+  }
+  .zone-header-inner { display: flex; align-items: flex-start; gap: 12px; }
+  .zone-icon { font-size: 2.2rem; }
+  .zone-info { flex: 1; }
+  .zone-info h3 { font-size: 1.15rem; font-weight: 800; }
+  .zone-info .zone-desc { font-size: 0.8rem; color: #666; margin-top: 3px; }
+  .zone-tag {
+    font-size: 0.7rem; padding: 2px 10px; border-radius: 10px;
+    display: inline-block; margin-top: 6px; font-weight: 600;
+  }
+  .zone-body { padding: 0 22px 20px; }
+
+  /* Spot list */
+  .spot-list { list-style: none; }
+  .spot-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .spot-item:last-child { border-bottom: none; }
+  .spot-emoji { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+  .spot-detail { flex: 1; }
+  .spot-name { font-weight: 700; font-size: 0.88rem; color: #1a1a2e; }
+  .spot-desc { font-size: 0.75rem; color: #888; margin-top: 2px; line-height: 1.4; }
+  .spot-meta { display: flex; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+  .meta-tag {
+    font-size: 0.68rem; padding: 2px 8px; border-radius: 8px;
+    background: #f3f4f6; color: #555; font-weight: 500;
+  }
+  .meta-tag.price { background: #FEF3C7; color: #92400E; }
+  .meta-tag.must { background: #DCFCE7; color: #166534; }
+  .meta-tag.hot { background: #FFE4E6; color: #9F1239; }
+  .meta-tag.plan { background: #EDE9FE; color: #5B21B6; }
+  .stars { color: #F59E0B; font-size: 0.75rem; margin-left: auto; flex-shrink: 0; }
+
+  /* ===== ALL SPOTS GRID ===== */
+  .spots-all-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .spot-card {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 14px;
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .spot-card:hover { background: rgba(255,255,255,0.14); transform: translateY(-3px); }
+  .spot-card .sc-emoji { font-size: 1.6rem; margin-bottom: 6px; }
+  .spot-card .sc-name { color: white; font-weight: 700; font-size: 0.88rem; }
+  .spot-card .sc-type { font-size: 0.7rem; color: rgba(255,255,255,0.55); margin-top: 3px; }
+  .spot-card .sc-price { font-size: 0.72rem; color: #FCD34D; margin-top: 4px; }
+  .spot-card .sc-stars { color: #F59E0B; font-size: 0.7rem; margin-top: 4px; }
+  .spot-card .sc-badge {
+    display: inline-block; font-size: 0.62rem; padding: 1px 7px;
+    border-radius: 8px; margin-top: 5px; font-weight: 600;
+  }
+  .sc-badge.must { background: rgba(34,197,94,0.25); color: #86EFAC; }
+  .sc-badge.skip { background: rgba(148,163,184,0.2); color: #94A3B8; }
+  .sc-badge.plan { background: rgba(139,92,246,0.25); color: #C4B5FD; }
+
+  /* ===== FOOD SECTION ===== */
+  .food-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .food-card {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .food-card .fc-emoji { font-size: 2rem; margin-bottom: 8px; }
+  .food-card .fc-name { color: white; font-weight: 700; font-size: 0.9rem; }
+  .food-card .fc-where { font-size: 0.75rem; color: rgba(255,255,255,0.55); margin: 3px 0; }
+  .food-card .fc-price { font-size: 0.78rem; color: #FCD34D; }
+  .food-card .fc-tip { font-size: 0.72rem; color: rgba(255,255,255,0.65); margin-top: 6px; line-height: 1.5; }
+
+  /* ===== TIPS BOX ===== */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .tip-card {
+    background: rgba(255,255,255,0.07);
+    border-left: 3px solid;
+    border-radius: 0 12px 12px 0;
+    padding: 14px 16px;
+  }
+  .tip-card .tip-head { color: white; font-weight: 700; font-size: 0.88rem; margin-bottom: 5px; }
+  .tip-card .tip-body { color: rgba(255,255,255,0.7); font-size: 0.78rem; line-height: 1.6; }
+
+  /* ===== BUDGET TABLE ===== */
+  .budget-table {
+    width: 100%; border-collapse: collapse;
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px; overflow: hidden;
+  }
+  .budget-table th {
+    background: rgba(14,165,233,0.3);
+    color: white; padding: 12px 16px; text-align: left; font-size: 0.85rem;
+  }
+  .budget-table td {
+    padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.85); font-size: 0.83rem;
+  }
+  .budget-table tr:last-child td { border-bottom: none; }
+  .budget-table tr:last-child td { color: #FCD34D; font-weight: 700; font-size: 0.9rem; }
+  .budget-table tr:hover td { background: rgba(255,255,255,0.04); }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    text-align: center; color: rgba(255,255,255,0.4);
+    font-size: 0.78rem; padding: 20px; margin-top: 20px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .timeline { grid-template-columns: repeat(3, 1fr); }
+    .sanya-land { width: 100%; height: 200px; }
+    .zone { font-size: 0.8rem; padding: 5px 10px; min-width: 90px; }
+  }
+  @media (max-width: 600px) {
+    .header h1 { font-size: 1.6rem; }
+    .timeline { grid-template-columns: repeat(2, 1fr); }
+    .zones-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ===== SCROLL ANIMATION ===== */
+  .fade-in {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>🌴 三亚旅游全攻略地图</h1>
+  <p>景点 · 美食 · 行程 · 预算 一图搞定</p>
+  <div class="trip-badge">✈️ 你的行程：2026年6月16日 ~ 6月20日 · 端午4天5晚</div>
+</div>
+
+<div class="main">
+
+  <!-- ===== 可视化地图 ===== -->
+  <div class="section-title">🗺️ 三亚区域分布图</div>
+  <div class="map-container fade-in">
+    <div id="sanya-map"></div>
+    <!-- 图例 -->
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#0EA5E9;"></div>亚龙湾 · 最美海湾</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#8B5CF6;"></div>海棠湾 · 免税+海岛</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#F59E0B;"></div>大东海 · 性价比高</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#16A34A;"></div>三亚湾 · 本地生活</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#F43F5E;"></div>天涯海角 · 文化地标</div>
+    </div>
+  </div>
+
+  <!-- ===== 你的行程时间轴 ===== -->
+  <div class="section-title">📅 你的行程安排（6/16 ~ 6/20）</div>
+  <div class="timeline fade-in">
+    <div class="timeline-day transit">
+      <div class="day-num">D1</div>
+      <div class="day-date">6月16日 周二</div>
+      <div class="day-status transit">出发日</div>
+      <div class="day-theme">✈️ 深夜起飞</div>
+      <div class="day-spots">23:00 深圳起飞<br>00:30 抵达入住</div>
+    </div>
+    <div class="timeline-day workday">
+      <div class="day-num">D2</div>
+      <div class="day-date">6月17日 周三</div>
+      <div class="day-status workday">✅ 工作日</div>
+      <div class="day-theme">🏖️ 海滩恢复</div>
+      <div class="day-spots">亚龙湾沙滩<br>第一市场海鲜</div>
+    </div>
+    <div class="timeline-day workday">
+      <div class="day-num">D3</div>
+      <div class="day-date">6月18日 周四</div>
+      <div class="day-status workday">✅ 工作日</div>
+      <div class="day-theme">🤿 蜈支洲岛</div>
+      <div class="day-spots">浮潜·珊瑚<br>水上运动全天</div>
+    </div>
+    <div class="timeline-day holiday">
+      <div class="day-num">D4</div>
+      <div class="day-date">6月19日 周五</div>
+      <div class="day-status holiday">🔴 端午节假</div>
+      <div class="day-theme">🌿 雨林+购物</div>
+      <div class="day-spots">呀诺达雨林<br>海棠湾免税城</div>
+    </div>
+    <div class="timeline-day holiday">
+      <div class="day-num">D5</div>
+      <div class="day-date">6月20日 周六</div>
+      <div class="day-status holiday">🔴 节假日</div>
+      <div class="day-theme">🌴 悠闲离岛</div>
+      <div class="day-spots">三亚湾椰梦长廊<br>23:00 返深</div>
+    </div>
+  </div>
+
+  <!-- ===== 五大区域详细卡片 ===== -->
+  <div class="section-title">🏖️ 五大区域 · 景点详解</div>
+  <div class="zones-grid fade-in">
+
+    <!-- 亚龙湾 -->
+    <div class="zone-card">
+      <div class="zone-header" style="background:linear-gradient(135deg,#E0F2FE,#BAE6FD);">
+        <div class="zone-header-inner">
+          <div class="zone-icon">💎</div>
+          <div class="zone-info">
+            <h3 style="color:#0369A1;">亚龙湾</h3>
+            <div class="zone-desc">三亚最美海湾 · 被誉为"天下第一湾"</div>
+            <span class="zone-tag" style="background:#DBEAFE;color:#1D4ED8;">🏠 你的住宿地</span>
+            <span class="zone-tag" style="background:#DCFCE7;color:#166534;margin-left:5px;">✅ Day2 主场</span>
+          </div>
+        </div>
+      </div>
+      <div class="zone-body">
+        <ul class="spot-list">
+          <li class="spot-item">
+            <div class="spot-emoji">🏖️</div>
+            <div class="spot-detail">
+              <div class="spot-name">亚龙湾海滩</div>
+              <div class="spot-desc">绵延7公里的弧形海湾，沙质细腻，透明度极高，是国内最美海滩之一</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">免费</span>
+                <span class="meta-tag must">必去</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🏊</div>
+            <div class="spot-detail">
+              <div class="spot-name">酒店私家沙滩</div>
+              <div class="spot-desc">入住亚龙湾各大酒店均可享用，泳池+沙滩+海景，Day2 慢慢享受</div>
+              <div class="spot-meta">
+                <span class="meta-tag must">住客免费</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🌊</div>
+            <div class="spot-detail">
+              <div class="spot-name">水上运动（轻量）</div>
+              <div class="spot-desc">水上摩托、帆船、香蕉船，工作日 Day2 人少，可以砍价</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">100~400元/项</span>
+                <span class="meta-tag plan">Day2下午</span>
+                <span class="stars">★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🌿</div>
+            <div class="spot-detail">
+              <div class="spot-name">亚龙湾热带天堂森林公园</div>
+              <div class="spot-desc">海拔400米，俯瞰七个海湾的绝景观景台，坐缆车可达</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">约200元含缆车</span>
+                <span class="meta-tag">可选</span>
+                <span class="stars">★★★★</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 海棠湾 -->
+    <div class="zone-card">
+      <div class="zone-header" style="background:linear-gradient(135deg,#F3E8FF,#DDD6FE);">
+        <div class="zone-header-inner">
+          <div class="zone-icon">🏝️</div>
+          <div class="zone-info">
+            <h3 style="color:#7C3AED;">海棠湾</h3>
+            <div class="zone-desc">蜈支洲岛出发地 · 中国夏威夷 · 免税购物天堂</div>
+            <span class="zone-tag" style="background:#F3E8FF;color:#6D28D9;">🤿 Day3 精华日</span>
+            <span class="zone-tag" style="background:#FEF3C7;color:#92400E;margin-left:5px;">🛍️ Day4 购物</span>
+          </div>
+        </div>
+      </div>
+      <div class="zone-body">
+        <ul class="spot-list">
+          <li class="spot-item">
+            <div class="spot-emoji">🤿</div>
+            <div class="spot-detail">
+              <div class="spot-name">蜈支洲岛</div>
+              <div class="spot-desc">三亚最好的浮潜圣地！珊瑚覆盖率极高，热带鱼种类繁多，面积1.48km²</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">约220元/人 (票+船)</span>
+                <span class="meta-tag must">⭐强烈必去</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🛍️</div>
+            <div class="spot-detail">
+              <div class="spot-name">海棠湾国际免税城</div>
+              <div class="spot-desc">全球最大单体免税店，化妆品、香水、酒、手表、奢品，提前在App选购</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">免税约7~8折</span>
+                <span class="meta-tag plan">Day4下午</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🚤</div>
+            <div class="spot-detail">
+              <div class="spot-name">椰林码头</div>
+              <div class="spot-desc">蜈支洲岛的出发码头，Day3 早7:30出发搭首班船，人最少</div>
+              <div class="spot-meta">
+                <span class="meta-tag">距亚龙湾约20分钟</span>
+                <span class="stars">★★★</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 大东海 -->
+    <div class="zone-card">
+      <div class="zone-header" style="background:linear-gradient(135deg,#FEF9C3,#FEF08A);">
+        <div class="zone-header-inner">
+          <div class="zone-icon">🏖️</div>
+          <div class="zone-info">
+            <h3 style="color:#B45309;">大东海</h3>
+            <div class="zone-desc">三亚市区最近的海湾 · 商圈发达 · 平价住宿聚集地</div>
+            <span class="zone-tag" style="background:#FEF3C7;color:#92400E;">🦞 美食 · 夜生活</span>
+          </div>
+        </div>
+      </div>
+      <div class="zone-body">
+        <ul class="spot-list">
+          <li class="spot-item">
+            <div class="spot-emoji">🦞</div>
+            <div class="spot-detail">
+              <div class="spot-name">第一市场（解放路海鲜市场）</div>
+              <div class="spot-desc">一楼买食材（货比三家砍价），二楼加工，人均100~150元，必体验！</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">人均100~150元</span>
+                <span class="meta-tag must">必吃</span>
+                <span class="meta-tag plan">Day2晚上</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🏖️</div>
+            <div class="spot-detail">
+              <div class="spot-name">大东海海滩</div>
+              <div class="spot-desc">市区最近的海滩，交通方便，适合晚上散步，周边餐厅和酒吧众多</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">免费</span>
+                <span class="meta-tag">夜晚散步佳</span>
+                <span class="stars">★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🌃</div>
+            <div class="spot-detail">
+              <div class="spot-name">夜市 / 夜生活</div>
+              <div class="spot-desc">大东海周边夜市、酒吧街，三亚夜晚的中心，适合饭后消遣</div>
+              <div class="spot-meta">
+                <span class="meta-tag">夜晚打卡</span>
+                <span class="stars">★★★</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 三亚湾 -->
+    <div class="zone-card">
+      <div class="zone-header" style="background:linear-gradient(135deg,#DCFCE7,#BBF7D0);">
+        <div class="zone-header-inner">
+          <div class="zone-icon">🌴</div>
+          <div class="zone-info">
+            <h3 style="color:#15803D;">三亚湾</h3>
+            <div class="zone-desc">椰梦长廊 · 本地生活气息 · 22公里海岸线</div>
+            <span class="zone-tag" style="background:#DCFCE7;color:#166534;">🌅 Day5 告别之旅</span>
+          </div>
+        </div>
+      </div>
+      <div class="zone-body">
+        <ul class="spot-list">
+          <li class="spot-item">
+            <div class="spot-emoji">🌴</div>
+            <div class="spot-detail">
+              <div class="spot-name">椰梦长廊</div>
+              <div class="spot-desc">22公里椰林海滨步道，骑行或漫步皆宜，是拍摄椰树+落日的绝佳地点</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">免费</span>
+                <span class="meta-tag must">必去</span>
+                <span class="meta-tag plan">Day5下午</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🌅</div>
+            <div class="spot-detail">
+              <div class="spot-name">三亚湾日落</div>
+              <div class="spot-desc">三亚最佳看日落地点之一，18:00~19:00 的光线最为壮观</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">免费</span>
+                <span class="meta-tag must">强推</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🚲</div>
+            <div class="spot-detail">
+              <div class="spot-name">骑行椰梦长廊</div>
+              <div class="spot-desc">沿途租共享单车，30分钟骑完核心段，随时可停下拍椰树倒影</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">约5元</span>
+                <span class="meta-tag">超推荐</span>
+                <span class="stars">★★★★</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 呀诺达 -->
+    <div class="zone-card">
+      <div class="zone-header" style="background:linear-gradient(135deg,#D1FAE5,#A7F3D0);">
+        <div class="zone-header-inner">
+          <div class="zone-icon">🌿</div>
+          <div class="zone-info">
+            <h3 style="color:#065F46;">呀诺达热带雨林</h3>
+            <div class="zone-desc">中国最大热带雨林核心区 · 峡谷瀑布 · 古树奇观</div>
+            <span class="zone-tag" style="background:#FFF3C4;color:#92400E;">🔴 Day4 端午假日最优选</span>
+          </div>
+        </div>
+      </div>
+      <div class="zone-body">
+        <ul class="spot-list">
+          <li class="spot-item">
+            <div class="spot-emoji">🏔️</div>
+            <div class="spot-detail">
+              <div class="spot-name">一谷（峡谷溪流）</div>
+              <div class="spot-desc">奇石瀑布、峡谷溪流、溪边栈道，清凉透彻，约1.5小时</div>
+              <div class="spot-meta">
+                <span class="meta-tag must">必走</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🌳</div>
+            <div class="spot-detail">
+              <div class="spot-name">两林（热带雨林步道）</div>
+              <div class="spot-desc">千年古树、板根奇观、空中走廊，植物种类丰富，约1.5小时</div>
+              <div class="spot-meta">
+                <span class="meta-tag must">必走</span>
+                <span class="stars">★★★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🎭</div>
+            <div class="spot-detail">
+              <div class="spot-name">三区（黎苗族风情）</div>
+              <div class="spot-desc">黎族苗族歌舞表演，文化体验，时间充裕可参观</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">含在门票内</span>
+                <span class="meta-tag">可跳过</span>
+                <span class="stars">★★★</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <div style="background:#F0FDF4;border-radius:10px;padding:10px 12px;margin-top:8px;border-left:3px solid #16A34A;">
+          <div style="font-size:0.78rem;color:#166534;font-weight:600;">💡 为什么端午节选呀诺达？</div>
+          <div style="font-size:0.73rem;color:#4B7553;margin-top:4px;line-height:1.5;">雨林面积极大，游客分散不拥挤；海岛景点端午全爆，雨林是最佳避峰选择</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 天涯海角 -->
+    <div class="zone-card">
+      <div class="zone-header" style="background:linear-gradient(135deg,#FFE4E6,#FECDD3);">
+        <div class="zone-header-inner">
+          <div class="zone-icon">🪨</div>
+          <div class="zone-info">
+            <h3 style="color:#9F1239;">天涯海角</h3>
+            <div class="zone-desc">中国著名文化地标 · 天涯石 · 海角石</div>
+            <span class="zone-tag" style="background:#FFE4E6;color:#9F1239;">⚠️ 本次行程可跳过</span>
+          </div>
+        </div>
+      </div>
+      <div class="zone-body">
+        <ul class="spot-list">
+          <li class="spot-item">
+            <div class="spot-emoji">🪨</div>
+            <div class="spot-detail">
+              <div class="spot-name">天涯石 / 海角石</div>
+              <div class="spot-desc">著名石刻"天涯""海角"，中国人耳熟能详的浪漫象征地</div>
+              <div class="spot-meta">
+                <span class="meta-tag price">约80元</span>
+                <span class="meta-tag">文化打卡</span>
+                <span class="stars">★★★</span>
+              </div>
+            </div>
+          </li>
+          <li class="spot-item">
+            <div class="spot-emoji">🌊</div>
+            <div class="spot-detail">
+              <div class="spot-name">马岭海岸</div>
+              <div class="spot-desc">悬崖礁石海岸，大浪拍礁，壮观但不适合游泳</div>
+              <div class="spot-meta">
+                <span class="meta-tag">景色壮阔</span>
+                <span class="stars">★★★★</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <div style="background:#FFF1F2;border-radius:10px;padding:10px 12px;margin-top:8px;border-left:3px solid #F43F5E;">
+          <div style="font-size:0.78rem;color:#9F1239;font-weight:600;">⚠️ 本次行程建议跳过</div>
+          <div style="font-size:0.73rem;color:#666;margin-top:4px;line-height:1.5;">行程紧，且蜈支洲、呀诺达体验质量远高于此。下次再来可专程打卡。</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end zones-grid -->
+
+  <!-- ===== 所有景点全图谱 ===== -->
+  <div class="section-title">📍 三亚所有必知景点 · 全图谱</div>
+  <div class="spots-all-grid fade-in">
+
+    <div class="spot-card">
+      <div class="sc-emoji">🤿</div>
+      <div class="sc-name">蜈支洲岛</div>
+      <div class="sc-type">海岛 · 浮潜</div>
+      <div class="sc-price">约220元/人</div>
+      <div class="sc-stars">★★★★★</div>
+      <div class="sc-badge must">⭐ 首要必去</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🏖️</div>
+      <div class="sc-name">亚龙湾海滩</div>
+      <div class="sc-type">海湾 · 沙滩</div>
+      <div class="sc-price">免费</div>
+      <div class="sc-stars">★★★★★</div>
+      <div class="sc-badge must">必去</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🌴</div>
+      <div class="sc-name">椰梦长廊</div>
+      <div class="sc-type">海岸步道</div>
+      <div class="sc-price">免费</div>
+      <div class="sc-stars">★★★★★</div>
+      <div class="sc-badge plan">Day5 安排</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🌿</div>
+      <div class="sc-name">呀诺达雨林</div>
+      <div class="sc-type">热带雨林</div>
+      <div class="sc-price">约200~250元/人</div>
+      <div class="sc-stars">★★★★★</div>
+      <div class="sc-badge plan">Day4 安排</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🛍️</div>
+      <div class="sc-name">海棠湾免税城</div>
+      <div class="sc-type">购物 · 免税</div>
+      <div class="sc-price">7~8折</div>
+      <div class="sc-stars">★★★★★</div>
+      <div class="sc-badge plan">Day4 安排</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🌺</div>
+      <div class="sc-name">三亚热带植物园</div>
+      <div class="sc-type">植物园</div>
+      <div class="sc-price">约20元</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge skip">本次可跳过</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🌲</div>
+      <div class="sc-name">亚龙湾森林公园</div>
+      <div class="sc-type">山地缆车·观景</div>
+      <div class="sc-price">约200元含缆车</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge skip">可选项</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🐠</div>
+      <div class="sc-name">蜈支洲半潜船</div>
+      <div class="sc-type">水下观珊瑚</div>
+      <div class="sc-price">约100~150元</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge plan">Day3 套餐</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🪨</div>
+      <div class="sc-name">天涯海角</div>
+      <div class="sc-type">文化地标</div>
+      <div class="sc-price">约80元</div>
+      <div class="sc-stars">★★★</div>
+      <div class="sc-badge skip">本次跳过</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🐬</div>
+      <div class="sc-name">南山文化旅游区</div>
+      <div class="sc-type">宗教文化</div>
+      <div class="sc-price">约150元</div>
+      <div class="sc-stars">★★★</div>
+      <div class="sc-badge skip">本次跳过</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🏄</div>
+      <div class="sc-name">冲浪（大东海）</div>
+      <div class="sc-type">水上运动</div>
+      <div class="sc-price">约200元/课</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge skip">可选体验</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🌊</div>
+      <div class="sc-name">鹿回头风景区</div>
+      <div class="sc-type">山顶·俯瞰全城</div>
+      <div class="sc-price">约50元</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge skip">可选</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🎢</div>
+      <div class="sc-name">海昌梦幻海洋不夜城</div>
+      <div class="sc-type">海洋公园</div>
+      <div class="sc-price">约200~300元</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge skip">亲子推荐</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🎭</div>
+      <div class="sc-name">槟榔谷黎苗文化</div>
+      <div class="sc-type">民族文化</div>
+      <div class="sc-price">约160元</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge skip">可选</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🐟</div>
+      <div class="sc-name">三亚珊瑚礁潜水</div>
+      <div class="sc-type">深潜体验</div>
+      <div class="sc-price">约400~800元</div>
+      <div class="sc-stars">★★★★★</div>
+      <div class="sc-badge skip">进阶玩法</div>
+    </div>
+
+    <div class="spot-card">
+      <div class="sc-emoji">🌙</div>
+      <div class="sc-name">免税城夜晚逛街</div>
+      <div class="sc-type">购物·餐饮</div>
+      <div class="sc-price">按需</div>
+      <div class="sc-stars">★★★★</div>
+      <div class="sc-badge plan">Day4 晚上</div>
+    </div>
+
+  </div>
+
+  <!-- ===== 必吃美食 ===== -->
+  <div class="section-title">🦞 三亚必吃美食</div>
+  <div class="food-grid fade-in">
+
+    <div class="food-card">
+      <div class="fc-emoji">🦞</div>
+      <div class="fc-name">海鲜大排档</div>
+      <div class="fc-where">📍 第一市场 / 解放路（Day2 晚）</div>
+      <div class="fc-price">人均 100~150 元</div>
+      <div class="fc-tip">一楼买食材砍价，二楼加工，龙虾、濑尿虾、花甲、深海鱼应有尽有</div>
+    </div>
+
+    <div class="food-card">
+      <div class="fc-emoji">🥥</div>
+      <div class="fc-name">椰子鸡火锅</div>
+      <div class="fc-where">📍 三亚市区各处均有</div>
+      <div class="fc-price">人均 80~120 元</div>
+      <div class="fc-tip">海南特色，新鲜椰子汤底，搭配文昌鸡，清甜鲜美，必吃！</div>
+    </div>
+
+    <div class="food-card">
+      <div class="fc-emoji">🍚</div>
+      <div class="fc-name">海南鸡饭 / 文昌鸡</div>
+      <div class="fc-where">📍 任意本地餐厅</div>
+      <div class="fc-price">人均 40~80 元</div>
+      <div class="fc-tip">海南第一名菜，白切鸡肉质嫩滑，配油饭，朴实而鲜美</div>
+    </div>
+
+    <div class="food-card">
+      <div class="fc-emoji">🫙</div>
+      <div class="fc-name">清补凉</div>
+      <div class="fc-where">📍 街边小摊、夜市</div>
+      <div class="fc-price">5~15 元一碗</div>
+      <div class="fc-tip">海南传统甜品，红豆、薏米、仙草、椰奶，三亚高温天气最佳解暑神器</div>
+    </div>
+
+    <div class="food-card">
+      <div class="fc-emoji">🥭</div>
+      <div class="fc-name">热带水果</div>
+      <div class="fc-where">📍 夜市、水果摊</div>
+      <div class="fc-price">约10~30元/斤</div>
+      <div class="fc-tip">芒果、榴莲、菠萝蜜、山竹、莲雾，6月是当季，鲜甜比内地便宜一半</div>
+    </div>
+
+    <div class="food-card">
+      <div class="fc-emoji">🥐</div>
+      <div class="fc-name">酒店早餐</div>
+      <div class="fc-where">📍 住宿酒店</div>
+      <div class="fc-price">含在房费/加购</div>
+      <div class="fc-tip">亚龙湾高端酒店早餐通常品质极佳，含海景早餐体验更是一大享受</div>
+    </div>
+
+  </div>
+
+  <!-- ===== 实用贴士 ===== -->
+  <div class="section-title">💡 旅行必知贴士</div>
+  <div class="tips-grid fade-in">
+
+    <div class="tip-card" style="border-color:#F43F5E;">
+      <div class="tip-head">☀️ 防晒 · 最重要</div>
+      <div class="tip-body">三亚6月紫外线指数极高（10+），必备SPF50+防水防晒霜，每2小时补涂一次，防晒衣必穿</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#F59E0B;">
+      <div class="tip-head">🌧️ 雨季天气</div>
+      <div class="tip-body">6月为雨季，出发前必查天气，蜈支洲岛风力>4级时建议取消。下午容易短暂阵雨，不影响全天行程</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#8B5CF6;">
+      <div class="tip-head">🛍️ 免税购物攻略</div>
+      <div class="tip-body">提前在「离岛免税」App选好商品加入购物车，Day4到现场凭身份证快速取货，单次额度5万元/人</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#0EA5E9;">
+      <div class="tip-head">🚗 出行方式</div>
+      <div class="tip-body">全程滴滴/高德打车即可，无需租车。亚龙湾↔海棠湾约20元，↔市区约40元，端午假期稍贵</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#22C55E;">
+      <div class="tip-head">🤿 浮潜建议</div>
+      <div class="tip-body">蜈支洲岛08:00首班船上岛，浮潜能见度最高。自带面镜更卫生，不会浮潜可报有教练的体验项目</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#EC4899;">
+      <div class="tip-head">✈️ 返程安检</div>
+      <div class="tip-body">6/20端午假日返程高峰！建议20:00前到达三亚凤凰机场（23:00起飞），预留3小时以防排队</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#F59E0B;">
+      <div class="tip-head">🦞 海鲜避坑</div>
+      <div class="tip-body">第一市场一定货比三家再砍价，食材要称重确认，加工费提前问清，避免结账时被宰</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#64748B;">
+      <div class="tip-head">🌿 雨林注意</div>
+      <div class="tip-body">呀诺达穿防滑运动鞋（地面湿滑），携带驱蚊液，长裤长袖防蚊虫，手机保持充电状态</div>
+    </div>
+
+    <div class="tip-card" style="border-color:#0EA5E9;">
+      <div class="tip-head">💧 补水防中暑</div>
+      <div class="tip-body">三亚6月气温30~35℃，湿度极高，每天至少2L饮水，户外活动建议随身携带盐汽水或电解质饮料</div>
+    </div>
+
+  </div>
+
+  <!-- ===== 预算总览 ===== -->
+  <div class="section-title">💰 两人预算参考</div>
+  <div class="fade-in">
+    <table class="budget-table">
+      <thead>
+        <tr>
+          <th>项目</th>
+          <th>经济方案</th>
+          <th>中端方案</th>
+          <th>豪华方案</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>✈️ 机票（深圳↔三亚，2人往返）</td>
+          <td>1,200元</td>
+          <td>1,800元</td>
+          <td>3,000元</td>
+          <td>提前购更便宜</td>
+        </tr>
+        <tr>
+          <td>🏨 酒店（4晚）</td>
+          <td>1,500元</td>
+          <td>4,000元</td>
+          <td>8,000元+</td>
+          <td>亚龙湾/海棠湾</td>
+        </tr>
+        <tr>
+          <td>🤿 蜈支洲岛（2人全套）</td>
+          <td>900元</td>
+          <td>1,550元</td>
+          <td>2,150元</td>
+          <td>票+浮潜+水上运动</td>
+        </tr>
+        <tr>
+          <td>🌿 呀诺达（2人）</td>
+          <td>350元</td>
+          <td>450元</td>
+          <td>500元</td>
+          <td>含一谷两林</td>
+        </tr>
+        <tr>
+          <td>🦞 餐饮（4天）</td>
+          <td>600元</td>
+          <td>1,200元</td>
+          <td>2,000元</td>
+          <td>含海鲜晚餐</td>
+        </tr>
+        <tr>
+          <td>🚗 市内交通</td>
+          <td>200元</td>
+          <td>400元</td>
+          <td>600元</td>
+          <td>全程打车</td>
+        </tr>
+        <tr>
+          <td>🛍️ 免税购物</td>
+          <td>—</td>
+          <td>按需</td>
+          <td>按需</td>
+          <td>额度5万/人</td>
+        </tr>
+        <tr>
+          <td><strong>合计（不含购物）</strong></td>
+          <td><strong>4,750元</strong></td>
+          <td><strong>9,400元</strong></td>
+          <td><strong>16,250元+</strong></td>
+          <td>两人总费用</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- end main -->
+
+<div class="footer">
+  🌴 三亚旅游地图 · 2026年端午行程版 · 祝旅途愉快！ ✈️<br>
+  数据仅供参考，实际价格以现场为准
+</div>
+
+<script>
+  // 滚动入场动画
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // ===== 高德瓦片地图（三亚区域） =====
+  (function() {
+    const TILE_SIZE = 256;
+    const MIN_ZOOM = 9, MAX_ZOOM = 17;
+
+    // 三亚景点数据（WGS84 坐标）
+    const sanyaSpots = [
+      { id: 'yalong',    name: '亚龙湾',      sub: '天下第一湾 · 你的住宿地',   icon: '💎', color: '#0EA5E9', lat: 18.229, lng: 109.641, tag: '⭐ Day2 主场', tagBg: '#DBEAFE', tagColor: '#1D4ED8' },
+      { id: 'haitang',   name: '海棠湾',      sub: '蜈支洲出发地 · 免税购物天堂', icon: '🏝️', color: '#8B5CF6', lat: 18.325, lng: 109.735, tag: '🤿 Day3·4', tagBg: '#F3E8FF', tagColor: '#6D28D9' },
+      { id: 'wuzhizhou', name: '蜈支洲岛',    sub: '三亚浮潜圣地 · 强烈必去',   icon: '🤿', color: '#7C3AED', lat: 18.318, lng: 109.773, tag: '⭐ Day3 精华', tagBg: '#EDE9FE', tagColor: '#5B21B6' },
+      { id: 'dadonghai', name: '大东海',      sub: '市区最近海湾 · 商圈发达',   icon: '🏖️', color: '#F59E0B', lat: 18.220, lng: 109.523, tag: '🦞 Day2 晚餐', tagBg: '#FEF3C7', tagColor: '#92400E' },
+      { id: 'sanyawan',  name: '三亚湾',      sub: '椰梦长廊 · 22公里海岸线',   icon: '🌴', color: '#16A34A', lat: 18.210, lng: 109.445, tag: '🌅 Day5 告别', tagBg: '#DCFCE7', tagColor: '#166534' },
+      { id: 'tianya',    name: '天涯海角',    sub: '著名文化地标 · 本次行程跳过', icon: '🪨', color: '#F43F5E', lat: 18.298, lng: 109.347, tag: '⚠️ 本次跳过', tagBg: '#FFE4E6', tagColor: '#9F1239' },
+      { id: 'yanoda',    name: '呀诺达雨林',  sub: '中国最大热带雨林 · 端午首选', icon: '🌿', color: '#059669', lat: 18.459, lng: 109.667, tag: '🔴 Day4 安排', tagBg: '#D1FAE5', tagColor: '#065F46' },
+      { id: 'market',    name: '第一市场',    sub: '三亚最著名海鲜市场 · 必吃',  icon: '🦞', color: '#DC2626', lat: 18.248, lng: 109.517, tag: '🍽️ Day2 晚', tagBg: '#FEE2E2', tagColor: '#991B1B' },
+      { id: 'airport',   name: '凤凰国际机场', sub: '进出三亚的空中门户',        icon: '✈️', color: '#6B7280', lat: 18.302, lng: 109.412, tag: '🛫 D1·D5', tagBg: '#F3F4F6', tagColor: '#374151' },
+    ];
+
+    // WGS84 → GCJ02
+    function outOfChina(lat, lng) { return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271; }
+    function transformLat(x, y) {
+      let r = -100 + 2*x + 3*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+      r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+      r += (20*Math.sin(y*Math.PI) + 40*Math.sin(y/3*Math.PI)) * 2/3;
+      r += (160*Math.sin(y/12*Math.PI) + 320*Math.sin(y*Math.PI/30)) * 2/3;
+      return r;
+    }
+    function transformLng(x, y) {
+      let r = 300 + x + 2*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+      r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+      r += (20*Math.sin(x*Math.PI) + 40*Math.sin(x/3*Math.PI)) * 2/3;
+      r += (150*Math.sin(x/12*Math.PI) + 300*Math.sin(x/30*Math.PI)) * 2/3;
+      return r;
+    }
+    function wgs84ToGcj02(lat, lng) {
+      if (outOfChina(lat, lng)) return [lat, lng];
+      const a = 6378245, ee = 0.00669342162296594323;
+      let dLat = transformLat(lng-105, lat-35);
+      let dLng = transformLng(lng-105, lat-35);
+      const radLat = lat/180*Math.PI;
+      let magic = Math.sin(radLat);
+      magic = 1 - ee*magic*magic;
+      const sqrtMagic = Math.sqrt(magic);
+      dLat = dLat*180/((a*(1-ee))/(magic*sqrtMagic)*Math.PI);
+      dLng = dLng*180/(a/sqrtMagic*Math.cos(radLat)*Math.PI);
+      return [lat+dLat, lng+dLng];
+    }
+
+    function clamp(v, mn, mx) { return Math.min(mx, Math.max(mn, v)); }
+    function latLngToPixel(lat, lng, zoom) {
+      const sinLat = clamp(Math.sin(lat*Math.PI/180), -0.9999, 0.9999);
+      const scale = TILE_SIZE * 2**zoom;
+      return { x: (lng+180)/360*scale, y: (0.5 - Math.log((1+sinLat)/(1-sinLat))/(4*Math.PI))*scale };
+    }
+    function pixelToLatLng(x, y, zoom) {
+      const scale = TILE_SIZE * 2**zoom;
+      const n = Math.PI - 2*Math.PI*y/scale;
+      return [180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n))), x/scale*360-180];
+    }
+    function tileUrl(x, y, z) {
+      const s = Math.abs(x+y+z)%4+1;
+      return `https://webrd0${s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x=${x}&y=${y}&z=${z}`;
+    }
+
+    const mapEl = document.getElementById('sanya-map');
+    const markers = new Map();
+    let state = { center: wgs84ToGcj02(18.28, 109.57), zoom: 11, activeId: null };
+    let tileErrShown = false;
+
+    function showTileError() {
+      tileErrShown = true;
+      if (mapEl.querySelector('.sanya-tile-err')) return;
+      const d = document.createElement('div');
+      d.className = 'sanya-tile-err';
+      d.style.cssText = 'position:absolute;z-index:36;top:12px;left:12px;padding:8px 12px;border-radius:12px;color:#854d0e;background:rgba(254,243,199,0.96);border:1px solid rgba(251,191,36,.35);font-size:12px;max-width:320px;';
+      d.textContent = '高德底图加载中…如长时间未显示，可能受网络限制。标记点位仍可正常使用。';
+      mapEl.appendChild(d);
+    }
+
+    function render() {
+      markers.clear();
+      mapEl.innerHTML = '';
+      const w = mapEl.clientWidth || 800, h = mapEl.clientHeight || 480;
+      const zoom = clamp(Math.round(state.zoom), MIN_ZOOM, MAX_ZOOM);
+      state.zoom = zoom;
+      const cp = latLngToPixel(state.center[0], state.center[1], zoom);
+      const tl = { x: cp.x - w/2, y: cp.y - h/2 };
+      const sx = Math.floor(tl.x/TILE_SIZE), ex = Math.floor((tl.x+w)/TILE_SIZE);
+      const sy = Math.floor(tl.y/TILE_SIZE), ey = Math.floor((tl.y+h)/TILE_SIZE);
+      const maxT = 2**zoom;
+      for (let x = sx; x <= ex; x++) {
+        for (let y = sy; y <= ey; y++) {
+          if (y < 0 || y >= maxT) continue;
+          const nx = ((x%maxT)+maxT)%maxT;
+          const img = document.createElement('img');
+          img.className = 'map-tile'; img.alt = ''; img.draggable = false;
+          img.src = tileUrl(nx, y, zoom);
+          img.style.left = `${x*TILE_SIZE - tl.x}px`;
+          img.style.top = `${y*TILE_SIZE - tl.y}px`;
+          img.addEventListener('error', showTileError, { once: true });
+          mapEl.appendChild(img);
+        }
+      }
+      sanyaSpots.forEach(spot => {
+        const [lat, lng] = wgs84ToGcj02(spot.lat, spot.lng);
+        const pt = latLngToPixel(lat, lng, zoom);
+        const left = pt.x - tl.x, top = pt.y - tl.y;
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'sanya-marker-btn'; btn.title = spot.name;
+        btn.style.left = `${left}px`; btn.style.top = `${top}px`;
+        btn.innerHTML = `<div class="sanya-marker-pin" style="background:${spot.color};"><span>${spot.icon}</span></div>`;
+        btn.addEventListener('click', () => openPopup(spot.id));
+        mapEl.appendChild(btn);
+        markers.set(spot.id, btn);
+      });
+      // 控制按钮
+      const ctrl = document.createElement('div');
+      ctrl.className = 'map-controls-sanya';
+      ctrl.innerHTML = '<button type="button" data-z="1" title="放大">+</button><button type="button" data-z="-1" title="缩小">−</button><button type="button" data-fit="1" title="回到三亚总览">⌖</button>';
+      ctrl.addEventListener('click', e => {
+        const z = e.target.dataset.z;
+        if (z) { state.zoom = clamp(state.zoom + +z, MIN_ZOOM, MAX_ZOOM); state.activeId = null; render(); }
+        if (e.target.dataset.fit) fitAll();
+      });
+      mapEl.appendChild(ctrl);
+      // 版权
+      const prov = document.createElement('div');
+      prov.className = 'map-provider-sanya'; prov.textContent = '© 高德地图';
+      mapEl.appendChild(prov);
+      if (tileErrShown) showTileError();
+      if (state.activeId && markers.has(state.activeId)) openPopup(state.activeId, true);
+    }
+
+    function openPopup(id, keepCenter = false) {
+      const spot = sanyaSpots.find(s => s.id === id);
+      const marker = markers.get(id);
+      if (!spot || !marker) return;
+      mapEl.querySelector('.sanya-map-popup')?.remove();
+      state.activeId = id;
+      const popup = document.createElement('div');
+      popup.className = 'sanya-map-popup';
+      popup.innerHTML = `
+        <button class="sanya-popup-close" type="button">×</button>
+        <div class="sanya-popup-title">${spot.icon} ${spot.name}</div>
+        <div class="sanya-popup-sub">${spot.sub}</div>
+        <span class="sanya-popup-tag" style="background:${spot.tagBg};color:${spot.tagColor};">${spot.tag}</span>
+      `;
+      const ml = parseFloat(marker.style.left), mt = parseFloat(marker.style.top);
+      popup.style.left = `${clamp(ml, 150, Math.max(150, mapEl.clientWidth-150))}px`;
+      popup.style.top = `${clamp(mt, 130, Math.max(130, mapEl.clientHeight-20))}px`;
+      popup.querySelector('.sanya-popup-close').addEventListener('click', () => {
+        popup.remove(); state.activeId = null;
+      });
+      mapEl.appendChild(popup);
+      if (!keepCenter) marker.focus({ preventScroll: true });
+    }
+
+    function fitAll() {
+      const coords = sanyaSpots.map(s => wgs84ToGcj02(s.lat, s.lng));
+      const lats = coords.map(c => c[0]), lngs = coords.map(c => c[1]);
+      state.center = [(Math.min(...lats)+Math.max(...lats))/2, (Math.min(...lngs)+Math.max(...lngs))/2];
+      state.activeId = null;
+      const w = Math.max(320, mapEl.clientWidth||800), h = Math.max(320, mapEl.clientHeight||480);
+      for (let z = MAX_ZOOM; z >= MIN_ZOOM; z--) {
+        const pts = coords.map(c => latLngToPixel(c[0], c[1], z));
+        const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+        if (Math.max(...xs)-Math.min(...xs) <= w*0.75 && Math.max(...ys)-Math.min(...ys) <= h*0.75) {
+          state.zoom = Math.min(z, 12); render(); return;
+        }
+      }
+      state.zoom = 11; render();
+    }
+
+    // 拖动平移
+    (function enableDrag() {
+      let drag = false, start = null, startCP = null;
+      mapEl.addEventListener('pointerdown', e => {
+        if (e.target.closest('button') || e.target.closest('.sanya-map-popup')) return;
+        drag = true; start = { x: e.clientX, y: e.clientY };
+        startCP = latLngToPixel(state.center[0], state.center[1], state.zoom);
+        mapEl.setPointerCapture(e.pointerId);
+      });
+      mapEl.addEventListener('pointermove', e => {
+        if (!drag) return;
+        state.center = pixelToLatLng(startCP.x-(e.clientX-start.x), startCP.y-(e.clientY-start.y), state.zoom);
+        render();
+      });
+      mapEl.addEventListener('pointerup', e => {
+        drag = false;
+        if (mapEl.hasPointerCapture(e.pointerId)) mapEl.releasePointerCapture(e.pointerId);
+      });
+      mapEl.addEventListener('wheel', e => {
+        e.preventDefault();
+        state.zoom = clamp(state.zoom + (e.deltaY < 0 ? 1 : -1), MIN_ZOOM, MAX_ZOOM);
+        state.activeId = null; render();
+      }, { passive: false });
+    })();
+
+    window.addEventListener('resize', render);
+    fitAll();
+  })();
+</script>
+</body>
+</html>
+

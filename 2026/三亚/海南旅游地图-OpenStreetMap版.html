@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>海南旅游地图 + 首次游玩指南</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f5fbff;
+      --card: rgba(255, 255, 255, 0.9);
+      --ink: #17324d;
+      --muted: #60758a;
+      --line: rgba(23, 50, 77, 0.12);
+      --brand: #0ea5a8;
+      --brand-dark: #087c82;
+      --sand: #fff3d8;
+      --sea: #dff8ff;
+      --leaf: #e5f7e9;
+      --must: #ef4444;
+      --recommend: #0ea5a8;
+      --optional: #64748b;
+      --shadow: 0 18px 45px rgba(13, 61, 91, 0.14);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(56, 189, 248, 0.25), transparent 28rem),
+        radial-gradient(circle at 95% 12%, rgba(45, 212, 191, 0.22), transparent 30rem),
+        linear-gradient(180deg, #eefaff 0%, #f8fcff 52%, #fff8ea 100%);
+    }
+
+    a { color: inherit; }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 48px clamp(18px, 4vw, 64px) 30px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -10% -40px auto;
+      width: 420px;
+      height: 220px;
+      background: rgba(14, 165, 168, 0.14);
+      border-radius: 50%;
+      filter: blur(2px);
+      transform: rotate(-12deg);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+      gap: 28px;
+      align-items: end;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      color: #075985;
+      background: rgba(224, 247, 255, 0.82);
+      border: 1px solid rgba(14, 165, 168, 0.18);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 18px 0 14px;
+      max-width: 920px;
+      font-size: clamp(34px, 6vw, 68px);
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 860px;
+      color: var(--muted);
+      font-size: clamp(16px, 1.8vw, 20px);
+      line-height: 1.75;
+    }
+
+    .hero-card {
+      padding: 22px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .hero-card h2,
+    .panel h2,
+    .guide h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .quick-tags span,
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(330px, 420px) minmax(0, 1fr);
+      gap: 22px;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 26px clamp(14px, 3vw, 42px) 60px;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel,
+    .guide-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .panel { padding: 18px; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .filters label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    select,
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.86);
+      font: inherit;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: rgba(14, 165, 168, 0.6);
+      box-shadow: 0 0 0 4px rgba(14, 165, 168, 0.12);
+    }
+
+    .search-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    button {
+      border: 0;
+      border-radius: 13px;
+      padding: 11px 14px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(14, 165, 168, 0.2);
+    }
+
+    button.secondary {
+      color: var(--brand-dark);
+      background: #e6fffb;
+      box-shadow: none;
+      border: 1px solid rgba(14, 165, 168, 0.18);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      padding: 12px 10px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .spot-list {
+      display: grid;
+      gap: 12px;
+      max-height: 780px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .spot-card {
+      position: relative;
+      display: grid;
+      gap: 8px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .spot-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(14, 165, 168, 0.34);
+      box-shadow: 0 14px 28px rgba(13, 61, 91, 0.1);
+    }
+
+    .spot-head {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .spot-name {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      min-width: 0;
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    .spot-name .emoji { font-size: 22px; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .priority {
+      flex: none;
+      padding: 5px 9px;
+      color: #fff;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .priority.must { background: var(--must); }
+    .priority.recommend { background: var(--recommend); }
+    .priority.optional { background: var(--optional); }
+
+    .spot-summary {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.62;
+    }
+
+    .map-wrap {
+      position: sticky;
+      top: 16px;
+      height: calc(100vh - 32px);
+      min-height: 660px;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+      background: #dff8ff;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-note {
+      position: absolute;
+      z-index: 650;
+      left: 18px;
+      bottom: 18px;
+      max-width: min(420px, calc(100% - 36px));
+      padding: 12px 14px;
+      border-radius: 18px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 30px rgba(13, 61, 91, 0.12);
+      font-size: 13px;
+      line-height: 1.55;
+      backdrop-filter: blur(12px);
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 18px;
+      box-shadow: 0 18px 45px rgba(13, 61, 91, 0.2);
+    }
+
+    .leaflet-popup-content { margin: 16px; min-width: 245px; }
+
+    .popup h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .popup p {
+      margin: 8px 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .popup .popup-tip {
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--sand);
+      color: #7a4a0a;
+      font-size: 13px;
+    }
+
+    .marker-pin {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50% 50% 50% 8px;
+      transform: rotate(-45deg);
+      border: 3px solid #fff;
+      box-shadow: 0 8px 18px rgba(7, 89, 133, 0.28);
+      color: #fff;
+      font-size: 18px;
+    }
+
+    .marker-pin span { transform: rotate(45deg); }
+    .marker-pin.must { background: var(--must); }
+    .marker-pin.recommend { background: var(--recommend); }
+    .marker-pin.optional { background: var(--optional); }
+
+    .guide {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0 clamp(14px, 3vw, 42px) 70px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .guide-card {
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .guide-card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .guide-card p,
+    .guide-card li {
+      color: var(--muted);
+      line-height: 1.72;
+    }
+
+    .guide-card ul {
+      padding-left: 20px;
+      margin: 10px 0 0;
+    }
+
+    .route-card {
+      background:
+        linear-gradient(135deg, rgba(14, 165, 168, 0.12), rgba(255, 243, 216, 0.62)),
+        rgba(255, 255, 255, 0.9);
+    }
+
+    .city-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 16px;
+      font-size: 14px;
+    }
+
+    .city-table th,
+    .city-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .city-table th { color: #075985; background: rgba(224, 247, 255, 0.66); }
+    .city-table tr:last-child td { border-bottom: 0; }
+
+    .wide { grid-column: 1 / -1; }
+
+    .empty {
+      padding: 22px;
+      border: 1px dashed rgba(14, 165, 168, 0.35);
+      border-radius: 18px;
+      color: var(--muted);
+      text-align: center;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid,
+      .layout { grid-template-columns: 1fr; }
+      .map-wrap { position: relative; top: 0; height: 68vh; min-height: 520px; }
+      .spot-list { max-height: none; }
+      .guide-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .hero { padding-top: 30px; }
+      .filters,
+      .search-row,
+      .stats,
+      .guide-grid { grid-template-columns: 1fr; }
+      .map-wrap { min-height: 460px; border-radius: 22px; }
+      .city-table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-grid">
+      <section>
+        <div class="eyebrow">🌴 海南首次旅行 · 地图攻略</div>
+        <h1>海南不只有三亚：先看懂岛，再决定怎么玩</h1>
+        <p class="lead">这份页面把海南拆成海湾度假、冲浪公路、雨林山地、火山人文、美食老街与离岛体验几条主线。第一次来，先抓住“三亚 + 陵水/万宁 + 海口/文昌”的骨架，再按天数加深度目的地。</p>
+        <div class="quick-tags">
+          <span>⭐ 必去 / 推荐 / 可选分级</span>
+          <span>🗺️ 地图点位</span>
+          <span>🏙️ 城市筛选</span>
+          <span>🎯 主题筛选</span>
+          <span>💬 点位弹窗</span>
+        </div>
+      </section>
+      <aside class="hero-card">
+        <h2>第一次去海南的核心结论</h2>
+        <p class="spot-summary">如果只来 4-6 天，优先三亚和陵水；如果有 7-9 天，增加万宁、海口或文昌；如果喜欢自然徒步和小众文化，再把保亭、五指山、儋州、琼海放进计划。</p>
+        <div class="quick-tags">
+          <span>海景度假：三亚 / 陵水</span>
+          <span>年轻玩法：万宁</span>
+          <span>城市烟火：海口</span>
+          <span>雨林温泉：保亭 / 五指山</span>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <h2>筛选地图点位</h2>
+        <div class="filters">
+          <label>城市 / 区域
+            <select id="cityFilter"><option value="all">全部城市</option></select>
+          </label>
+          <label>主题
+            <select id="themeFilter"><option value="all">全部主题</option></select>
+          </label>
+          <label>推荐级别
+            <select id="priorityFilter">
+              <option value="all">全部级别</option>
+              <option value="must">必去</option>
+              <option value="recommend">推荐</option>
+              <option value="optional">可选</option>
+            </select>
+          </label>
+          <label>关键词
+            <input id="searchInput" type="search" placeholder="如：沙滩、冲浪、老街、雨林" />
+          </label>
+          <div class="search-row">
+            <button id="fitBtn" type="button">查看当前点位</button>
+            <button class="secondary" id="resetBtn" type="button">重置</button>
+          </div>
+        </div>
+        <div class="stats" aria-live="polite">
+          <div class="stat"><strong id="visibleCount">0</strong><span>当前点位</span></div>
+          <div class="stat"><strong id="mustCount">0</strong><span>必去</span></div>
+          <div class="stat"><strong id="cityCount">0</strong><span>覆盖城市</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>海南地图点位列表</h2>
+        <div id="spotList" class="spot-list"></div>
+      </section>
+    </aside>
+
+    <section class="map-wrap" aria-label="海南旅游地图">
+      <div id="map"></div>
+      <div class="map-note">提示：点击地图标记或左侧卡片查看介绍。红色为首次海南最建议优先安排的“必去”点位。</div>
+    </section>
+  </main>
+
+  <section class="guide" aria-label="首次游玩指南">
+    <div class="guide-grid">
+      <article class="guide-card route-card">
+        <h2>第一次应该怎么玩？</h2>
+        <p><strong>4-5 天：</strong>三亚湾/大东海适应 → 亚龙湾或海棠湾度假 → 蜈支洲岛/西岛择一 → 陵水分界洲岛或清水湾。</p>
+        <p><strong>6-7 天：</strong>三亚 3 天 + 陵水 1-2 天 + 万宁 1-2 天，兼顾海岛、海湾、公路和冲浪氛围。</p>
+        <p><strong>8-10 天：</strong>东线串联：海口 → 文昌 → 琼海 → 万宁 → 陵水 → 三亚；适合第一次但不想只躺酒店的人。</p>
+      </article>
+
+      <article class="guide-card">
+        <h2>海南到底有什么？</h2>
+        <ul>
+          <li><strong>热带海岸：</strong>三亚、陵水负责高质量海湾、离岛、酒店度假。</li>
+          <li><strong>年轻海边生活：</strong>万宁有冲浪、咖啡、公路、日月湾和神州半岛。</li>
+          <li><strong>城市与烟火：</strong>海口有骑楼老街、火山地貌、夜市与本地餐饮。</li>
+          <li><strong>雨林与山地：</strong>保亭、五指山适合雨林徒步、温泉、黎苗文化。</li>
+          <li><strong>小众人文：</strong>文昌航天与椰林、儋州东坡文化、琼海博鳌与潭门渔港。</li>
+        </ul>
+      </article>
+
+      <article class="guide-card">
+        <h2>必去 / 推荐 / 可选怎么理解？</h2>
+        <ul>
+          <li><span class="priority must">必去</span> 第一次来最能代表海南体验，建议优先排入行程。</li>
+          <li><span class="priority recommend">推荐</span> 体验很好，但可根据路线、预算和体力取舍。</li>
+          <li><span class="priority optional">可选</span> 更适合二刷、小众兴趣或时间充裕时补充。</li>
+        </ul>
+      </article>
+
+      <article class="guide-card wide">
+        <h2>海南主要旅游区域如何划分？</h2>
+        <table class="city-table">
+          <thead>
+            <tr><th>区域</th><th>一句话特色</th><th>第一次旅行建议</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>三亚</td><td>成熟海滨度假、离岛、海湾、酒店和夜生活最集中。</td><td>首次必选，但别把所有天数都塞满景区，至少留半天纯海边休息。</td></tr>
+            <tr><td>陵水</td><td>清水湾、分界洲岛、呆呆岛、疍家渔排，兼具度假和自然海岛。</td><td>可与三亚连线，适合替代一部分三亚行程。</td></tr>
+            <tr><td>万宁</td><td>冲浪、公路、年轻社区、半岛海湾和咖啡店。</td><td>适合 6 天以上加入，喜欢拍照、冲浪、松弛感的人会很爱。</td></tr>
+            <tr><td>海口</td><td>省会城市、骑楼老街、火山口、本地美食与交通枢纽。</td><td>适合进出岛停 1-2 天，体验海南烟火气。</td></tr>
+            <tr><td>文昌</td><td>椰林海岸、航天城、文昌鸡、铺前老街。</td><td>适合海口周边延伸，亲子或航天兴趣强烈可安排。</td></tr>
+            <tr><td>琼海</td><td>博鳌、万泉河、潭门渔港，节奏舒缓。</td><td>东线自驾中途停留最合适。</td></tr>
+            <tr><td>儋州</td><td>海花岛、东坡书院、火山海岸与西线小众玩法。</td><td>首次不是最高优先级，适合时间充裕或住西线。</td></tr>
+            <tr><td>保亭</td><td>呀诺达、槟榔谷、七仙岭温泉，雨林度假感强。</td><td>三亚周边想换雨林温泉体验时很值得。</td></tr>
+            <tr><td>五指山</td><td>海南中部山地、热带雨林、漂流、黎苗文化。</td><td>适合爱自然徒步的人，不建议赶行程打卡。</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const spots = [
+      { id: 'sanya-yalong', name: '亚龙湾', city: '三亚', theme: '海湾度假', priority: 'must', lat: 18.229, lng: 109.641, icon: '🏖️', bestFor: '第一次看高质量海湾、住度假酒店', time: '半天-1天', summary: '三亚最经典的优质海湾之一，海水、沙滩、酒店配套都成熟，适合第一次建立对海南海滨度假的直观印象。', tips: '预算够可住一晚；只打卡也建议避开正午，傍晚更舒服。' },
+      { id: 'sanya-wuzhizhou', name: '蜈支洲岛', city: '三亚', theme: '离岛海景', priority: 'must', lat: 18.312, lng: 109.763, icon: '🐠', bestFor: '离岛、海水颜色、水上项目', time: '1天', summary: '商业化成熟但海水观感稳定，是首次海南最容易获得“果冻海”体验的离岛目的地。', tips: '旺季提前订票，水上项目按预算选择；晕船者提前准备。' },
+      { id: 'sanya-nanshan', name: '南山文化旅游区', city: '三亚', theme: '人文地标', priority: 'must', lat: 18.298, lng: 109.209, icon: '🙏', bestFor: '南海观音、海岸人文地标', time: '半天', summary: '108 米海上观音是海南辨识度最高的地标之一，适合第一次来三亚安排半日游。', tips: '景区较大，建议坐电瓶车；注意防晒和补水。' },
+      { id: 'sanya-west-island', name: '西岛', city: '三亚', theme: '离岛海景', priority: 'recommend', lat: 18.236, lng: 109.371, icon: '🚲', bestFor: '小岛骑行、渔村、慢节奏拍照', time: '半天-1天', summary: '比蜈支洲岛更生活化，有渔村、海边小路和骑行氛围，适合喜欢慢慢逛的人。', tips: '蜈支洲岛和西岛通常二选一即可，除非你特别爱离岛。' },
+      { id: 'sanya-dadonghai', name: '大东海', city: '三亚', theme: '城市休闲', priority: 'recommend', lat: 18.220, lng: 109.523, icon: '🌊', bestFor: '市区住宿、夜生活、海边散步', time: '2-4小时', summary: '离市区近、餐饮住宿方便，适合作为三亚第一晚或最后一晚的轻松海边。', tips: '更适合散步和过渡住宿，不必专门空出一整天。' },
+      { id: 'sanya-haitang', name: '海棠湾', city: '三亚', theme: '亲子度假', priority: 'recommend', lat: 18.325, lng: 109.735, icon: '🏨', bestFor: '高端酒店、免税店、亲子度假', time: '半天-1天', summary: '高端酒店和免税购物集中，海岸线开阔，适合想把假期重点放在酒店体验的人。', tips: '海况较复杂，不同区域不一定适合下海，以酒店提示为准。' },
+      { id: 'sanya-tianya', name: '天涯海角', city: '三亚', theme: '人文地标', priority: 'optional', lat: 18.298, lng: 109.347, icon: '🪨', bestFor: '传统地标打卡', time: '2-3小时', summary: '知名度很高的老牌景点，景观本身不算稀缺，更适合有情怀或时间富余时安排。', tips: '若行程紧，可把优先级让给亚龙湾、蜈支洲岛或陵水。' },
+      { id: 'sanya-luhuitou', name: '鹿回头风景区', city: '三亚', theme: '城市夜景', priority: 'recommend', lat: 18.217, lng: 109.506, icon: '🌃', bestFor: '俯瞰三亚湾、看日落夜景', time: '2-3小时', summary: '三亚市区视角很好的观景点，适合傍晚登高，看城市、海湾和夜景渐次亮起。', tips: '建议日落前到达，拍完夜景再下山。' },
+
+      { id: 'lingshui-fenjiezhou', name: '分界洲岛', city: '陵水', theme: '离岛海景', priority: 'must', lat: 18.579, lng: 110.193, icon: '🐬', bestFor: '离岛海景、亲子、海洋活动', time: '1天', summary: '陵水代表性离岛，海水层次漂亮，既可看海也可体验海上项目，是三亚之外很值得去的海岛。', tips: '和蜈支洲岛功能相似，首次可按住宿位置二选一。' },
+      { id: 'lingshui-qingshuiwan', name: '清水湾', city: '陵水', theme: '海湾度假', priority: 'must', lat: 18.403, lng: 109.906, icon: '🏝️', bestFor: '长海岸、度假社区、安静看海', time: '半天-1天', summary: '海岸线长、度假氛围松弛，比三亚部分海湾更安静，适合把旅行节奏慢下来。', tips: '适合自驾或打车串联附近点位，住宿选择多。' },
+      { id: 'lingshui-daidai', name: '呆呆岛', city: '陵水', theme: '海湾度假', priority: 'recommend', lat: 18.600, lng: 110.071, icon: '📷', bestFor: '拍照、安静海滩、发呆', time: '半天', summary: '以松弛、拍照和海边发呆见长，适合不想行程过满、想找安静海滩的人。', tips: '天气决定体验上限，阴雨天不必强行前往。' },
+      { id: 'lingshui-nanwan', name: '南湾猴岛 / 疍家渔排', city: '陵水', theme: '亲子度假', priority: 'recommend', lat: 18.403, lng: 109.963, icon: '🐒', bestFor: '亲子、缆车、渔排生活', time: '半天', summary: '猴岛和海上渔排能看到海南沿海生活的另一面，亲子友好，也适合与清水湾一起安排。', tips: '注意保管食物和小物件；尊重当地渔排生活。' },
+
+      { id: 'wanning-riyue', name: '日月湾', city: '万宁', theme: '冲浪公路', priority: 'must', lat: 18.642, lng: 110.191, icon: '🏄', bestFor: '冲浪、年轻社区、海边咖啡', time: '半天-1天', summary: '万宁最有辨识度的冲浪目的地，海边店铺、咖啡和年轻旅行氛围集中。', tips: '初学冲浪务必找正规教练；不冲浪也适合看海和拍照。' },
+      { id: 'wanning-shenzhou', name: '神州半岛', city: '万宁', theme: '海湾度假', priority: 'recommend', lat: 18.692, lng: 110.335, icon: '🌅', bestFor: '灯塔、海湾、半岛度假', time: '半天-1天', summary: '海湾、灯塔和度假酒店组合感强，适合与日月湾形成一动一静的万宁体验。', tips: '灯塔附近傍晚光线好，但节假日人流较多。' },
+      { id: 'wanning-shimei', name: '石梅湾', city: '万宁', theme: '海湾度假', priority: 'recommend', lat: 18.658, lng: 110.269, icon: '🌴', bestFor: '海湾、酒店、加井岛远眺', time: '半天', summary: '海湾质量稳定，度假感强，也适合串联附近沿海公路与咖啡店。', tips: '如果住万宁，石梅湾、日月湾、神州半岛可按顺路串联。' },
+      { id: 'wanning-qiaohai', name: '桥海牧场', city: '万宁', theme: '小众自然', priority: 'optional', lat: 18.819, lng: 110.292, icon: '🐄', bestFor: '田园风、亲子、轻拍照', time: '1-2小时', summary: '与海景不同的田园风补充点，适合亲子或想拍清新照片的人。', tips: '不建议为了它单独绕远，顺路即可。' },
+
+      { id: 'haikou-qilou', name: '骑楼老街', city: '海口', theme: '人文历史', priority: 'must', lat: 20.044, lng: 110.342, icon: '🏛️', bestFor: '南洋建筑、本地小吃、城市漫步', time: '2-4小时', summary: '理解海口和海南近现代城市气质的入口，建筑、老店和小吃集中。', tips: '适合傍晚到夜间逛，顺便安排本地粉汤、清补凉或老爸茶。' },
+      { id: 'haikou-volcano', name: '雷琼海口火山群世界地质公园', city: '海口', theme: '小众自然', priority: 'recommend', lat: 19.925, lng: 110.210, icon: '🌋', bestFor: '火山地貌、轻徒步、亲子科普', time: '半天', summary: '海南不只有海，这里能看到火山口、玄武岩村落和地质景观。', tips: '台阶较多，穿舒适鞋；可与海口市区组合一日游。' },
+      { id: 'haikou-holiday', name: '假日海滩', city: '海口', theme: '城市休闲', priority: 'optional', lat: 20.036, lng: 110.201, icon: '🌇', bestFor: '城市海边、日落、轻松散步', time: '1-3小时', summary: '海口市区方便抵达的海边，适合不赶行程时看日落和散步。', tips: '海景震撼度不如三亚陵水，但胜在方便。' },
+      { id: 'haikou-nightmarket', name: '海大南门夜市', city: '海口', theme: '美食夜市', priority: 'recommend', lat: 20.059, lng: 110.327, icon: '🍢', bestFor: '夜市小吃、学生街氛围', time: '1-2小时', summary: '海口人气夜市之一，适合用一顿夜宵感受海南城市烟火。', tips: '肠胃敏感者少量尝试，注意饮食卫生。' },
+
+      { id: 'wenchang-tongguling', name: '铜鼓岭 / 月亮湾', city: '文昌', theme: '海岸观景', priority: 'recommend', lat: 19.665, lng: 111.022, icon: '⛰️', bestFor: '高处看海、海岸线、轻徒步', time: '半天', summary: '文昌东部海岸的代表视角，可登高看海，也能串联月亮湾。', tips: '风大时注意安全；适合自驾从海口延伸。' },
+      { id: 'wenchang-space', name: '文昌航天科普中心 / 航天发射场周边', city: '文昌', theme: '亲子度假', priority: 'recommend', lat: 19.614, lng: 110.951, icon: '🚀', bestFor: '航天兴趣、亲子科普', time: '半天', summary: '文昌最独特的主题之一，适合亲子家庭或对航天感兴趣的旅行者。', tips: '发射相关参观政策和开放情况会变化，出发前确认。' },
+      { id: 'wenchang-dongjiao', name: '东郊椰林', city: '文昌', theme: '海岸观景', priority: 'optional', lat: 19.574, lng: 110.875, icon: '🥥', bestFor: '椰林、文昌鸡、慢节奏乡村海岸', time: '2-4小时', summary: '椰林景观和文昌本地风味结合，适合慢游和美食补充。', tips: '更适合自驾，单独公共交通前往效率不高。' },
+
+      { id: 'qionghai-boao', name: '博鳌亚洲论坛永久会址 / 玉带滩', city: '琼海', theme: '人文地标', priority: 'recommend', lat: 19.160, lng: 110.585, icon: '🌐', bestFor: '地标打卡、江海交汇、东线中停', time: '半天', summary: '琼海代表性名片，可顺路看万泉河入海和玉带滩景观。', tips: '更适合作为东线自驾节点，不必专门从三亚长距离往返。' },
+      { id: 'qionghai-tanmen', name: '潭门渔港', city: '琼海', theme: '美食夜市', priority: 'recommend', lat: 19.244, lng: 110.617, icon: '🦀', bestFor: '海鲜、渔港、人文观察', time: '2-3小时', summary: '渔港气质浓，有海鲜和南海渔业文化，适合与博鳌组合。', tips: '吃海鲜先问价，按预算点菜。' },
+      { id: 'qionghai-wanquan', name: '万泉河', city: '琼海', theme: '小众自然', priority: 'optional', lat: 19.241, lng: 110.464, icon: '🚣', bestFor: '河流风光、轻户外', time: '2-4小时', summary: '海南东部的重要河流景观，适合想从海边切换到河流田园的人。', tips: '体验项目受天气和水况影响，提前确认。' },
+
+      { id: 'danzhou-haihua', name: '海花岛', city: '儋州', theme: '亲子度假', priority: 'optional', lat: 19.741, lng: 109.142, icon: '🎡', bestFor: '大型人工度假区、亲子娱乐', time: '半天-1天', summary: '西线知名大型度假综合体，适合亲子娱乐或住在儋州周边时安排。', tips: '首次海南若只走东线和三亚，可不专门绕行。' },
+      { id: 'danzhou-dongpo', name: '东坡书院', city: '儋州', theme: '人文历史', priority: 'recommend', lat: 19.515, lng: 109.573, icon: '📜', bestFor: '苏东坡文化、历史人文', time: '1-2小时', summary: '了解海南历史文化的重要点位，比纯海景更有文化纵深。', tips: '适合与儋州市区或西线自驾组合。' },
+      { id: 'danzhou-longmen', name: '龙门激浪', city: '儋州', theme: '海岸观景', priority: 'optional', lat: 19.867, lng: 109.118, icon: '🌊', bestFor: '火山岩海岸、小众观海', time: '1-2小时', summary: '儋州西线海岸景观，礁石与海浪组合更粗粝，适合喜欢小众自然的人。', tips: '海边礁石湿滑，注意安全，不要靠近危险浪区。' },
+
+      { id: 'baoting-yanoda', name: '呀诺达雨林文化旅游区', city: '保亭', theme: '雨林山地', priority: 'must', lat: 18.459, lng: 109.667, icon: '🌿', bestFor: '热带雨林、亲子、轻户外', time: '半天-1天', summary: '从三亚出发较方便的雨林体验，能补上海南“山地雨林”这一面。', tips: '穿防滑鞋，雨林湿热，备驱蚊和雨具。' },
+      { id: 'baoting-binglanggu', name: '槟榔谷黎苗文化旅游区', city: '保亭', theme: '人文历史', priority: 'recommend', lat: 18.404, lng: 109.659, icon: '🧵', bestFor: '黎苗文化、非遗、演艺', time: '半天', summary: '了解海南本土民族文化的窗口，适合与呀诺达或七仙岭组合。', tips: '商业演艺和文化展示并存，带着了解背景的心态体验更好。' },
+      { id: 'baoting-qixianling', name: '七仙岭温泉国家森林公园', city: '保亭', theme: '雨林山地', priority: 'recommend', lat: 18.703, lng: 109.693, icon: '♨️', bestFor: '温泉、雨林、山地度假', time: '1天-2天', summary: '雨林温泉度假感强，适合在海边玩累后换一种放松方式。', tips: '更适合住一晚，不建议当天从三亚极限往返后再赶行程。' },
+
+      { id: 'wuzhishan-main', name: '五指山热带雨林风景区', city: '五指山', theme: '雨林山地', priority: 'recommend', lat: 18.903, lng: 109.684, icon: '⛰️', bestFor: '雨林徒步、山地自然、深度游', time: '1天', summary: '海南中部山地的代表目的地，适合喜欢自然、徒步和避开海边人潮的旅行者。', tips: '山地天气变化快，量力而行；首次短途旅行不建议硬塞。' },
+      { id: 'wuzhishan-river', name: '五指山漂流 / 水满乡周边', city: '五指山', theme: '雨林山地', priority: 'optional', lat: 18.916, lng: 109.707, icon: '🛶', bestFor: '夏季亲水、雨林村落、避暑', time: '半天', summary: '更偏户外和季节性体验，适合二刷海南或中部深度游。', tips: '漂流受季节、水量和天气影响，出发前确认开放。' }
+    ];
+
+    const priorityLabels = {
+      must: '必去',
+      recommend: '推荐',
+      optional: '可选'
+    };
+
+    const priorityClass = {
+      must: 'must',
+      recommend: 'recommend',
+      optional: 'optional'
+    };
+
+    const map = L.map('map', { scrollWheelZoom: true }).setView([19.12, 109.82], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const markerLayer = L.layerGroup().addTo(map);
+    const cityFilter = document.getElementById('cityFilter');
+    const themeFilter = document.getElementById('themeFilter');
+    const priorityFilter = document.getElementById('priorityFilter');
+    const searchInput = document.getElementById('searchInput');
+    const spotList = document.getElementById('spotList');
+    const visibleCount = document.getElementById('visibleCount');
+    const mustCount = document.getElementById('mustCount');
+    const cityCount = document.getElementById('cityCount');
+    const fitBtn = document.getElementById('fitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const markers = new Map();
+    let currentFiltered = [...spots];
+
+    function uniqueValues(key) {
+      return [...new Set(spots.map(spot => spot[key]))].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+    }
+
+    function fillSelect(select, values) {
+      values.forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+    }
+
+    function markerIcon(spot) {
+      return L.divIcon({
+        className: '',
+        html: `<div class="marker-pin ${priorityClass[spot.priority]}"><span>${spot.icon}</span></div>`,
+        iconSize: [38, 38],
+        iconAnchor: [19, 38],
+        popupAnchor: [0, -35]
+      });
+    }
+
+    function popupHtml(spot) {
+      return `
+        <article class="popup">
+          <h3>${spot.icon} ${spot.name}</h3>
+          <div class="meta">
+            <span class="priority ${priorityClass[spot.priority]}">${priorityLabels[spot.priority]}</span>
+            <span>${spot.city}</span><span>${spot.theme}</span><span>${spot.time}</span>
+          </div>
+          <p>${spot.summary}</p>
+          <p><strong>适合：</strong>${spot.bestFor}</p>
+          <div class="popup-tip"><strong>首次游玩提示：</strong>${spot.tips}</div>
+        </article>`;
+    }
+
+    function spotMatches(spot) {
+      const city = cityFilter.value;
+      const theme = themeFilter.value;
+      const priority = priorityFilter.value;
+      const keyword = searchInput.value.trim().toLowerCase();
+      const text = `${spot.name} ${spot.city} ${spot.theme} ${spot.summary} ${spot.bestFor} ${spot.tips}`.toLowerCase();
+
+      return (city === 'all' || spot.city === city)
+        && (theme === 'all' || spot.theme === theme)
+        && (priority === 'all' || spot.priority === priority)
+        && (!keyword || text.includes(keyword));
+    }
+
+    function renderList(filtered) {
+      spotList.innerHTML = '';
+      if (filtered.length === 0) {
+        spotList.innerHTML = '<div class="empty">没有找到匹配点位。试试放宽城市、主题或关键词筛选。</div>';
+        return;
+      }
+
+      filtered.forEach(spot => {
+        const card = document.createElement('article');
+        card.className = 'spot-card';
+        card.tabIndex = 0;
+        card.innerHTML = `
+          <div class="spot-head">
+            <div class="spot-name"><span class="emoji">${spot.icon}</span><span>${spot.name}</span></div>
+            <span class="priority ${priorityClass[spot.priority]}">${priorityLabels[spot.priority]}</span>
+          </div>
+          <div class="meta"><span>${spot.city}</span><span>·</span><span>${spot.theme}</span><span>·</span><span>${spot.time}</span></div>
+          <p class="spot-summary">${spot.summary}</p>
+        `;
+        card.addEventListener('click', () => focusSpot(spot.id));
+        card.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            focusSpot(spot.id);
+          }
+        });
+        spotList.appendChild(card);
+      });
+    }
+
+    function renderMarkers(filtered) {
+      markerLayer.clearLayers();
+      markers.clear();
+      filtered.forEach(spot => {
+        const marker = L.marker([spot.lat, spot.lng], { icon: markerIcon(spot), title: spot.name })
+          .bindPopup(popupHtml(spot));
+        marker.addTo(markerLayer);
+        markers.set(spot.id, marker);
+      });
+    }
+
+    function updateStats(filtered) {
+      visibleCount.textContent = filtered.length;
+      mustCount.textContent = filtered.filter(spot => spot.priority === 'must').length;
+      cityCount.textContent = new Set(filtered.map(spot => spot.city)).size;
+    }
+
+    function fitToFiltered() {
+      if (!currentFiltered.length) return;
+      const bounds = L.latLngBounds(currentFiltered.map(spot => [spot.lat, spot.lng]));
+      map.fitBounds(bounds.pad(0.18), { maxZoom: currentFiltered.length === 1 ? 11 : 9 });
+    }
+
+    function focusSpot(id) {
+      const spot = spots.find(item => item.id === id);
+      const marker = markers.get(id);
+      if (!spot || !marker) return;
+      map.flyTo([spot.lat, spot.lng], Math.max(map.getZoom(), 11), { duration: 0.7 });
+      setTimeout(() => marker.openPopup(), 520);
+    }
+
+    function applyFilters({ fit = false } = {}) {
+      currentFiltered = spots.filter(spotMatches);
+      renderMarkers(currentFiltered);
+      renderList(currentFiltered);
+      updateStats(currentFiltered);
+      if (fit) fitToFiltered();
+    }
+
+    function resetFilters() {
+      cityFilter.value = 'all';
+      themeFilter.value = 'all';
+      priorityFilter.value = 'all';
+      searchInput.value = '';
+      applyFilters({ fit: true });
+    }
+
+    fillSelect(cityFilter, uniqueValues('city'));
+    fillSelect(themeFilter, uniqueValues('theme'));
+    [cityFilter, themeFilter, priorityFilter].forEach(select => select.addEventListener('change', () => applyFilters({ fit: true })));
+    searchInput.addEventListener('input', () => applyFilters());
+    fitBtn.addEventListener('click', fitToFiltered);
+    resetBtn.addEventListener('click', resetFilters);
+
+    applyFilters({ fit: true });
+  </script>
+</body>
+</html>
+
